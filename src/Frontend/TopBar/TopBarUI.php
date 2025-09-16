@@ -5,19 +5,18 @@ namespace SilverStripe\Betamask\Frontend\TopBar;
 use DomainException;
 use SilverStripe\Admin\AdminRootController;
 use SilverStripe\Admin\LeftAndMain;
-use SilverStripe\Betamask\Extension;
+use SilverStripe\Betamask\Extension\LeftAndMain as BetamaskLeftAndMainExtension;
 use SilverStripe\Control\Director;
 use SilverStripe\Control\HTTPRequest;
 use SilverStripe\Core\Config\Configurable;
 use SilverStripe\Core\Injector\Injectable;
-use SilverStripe\Core\Manifest\ModuleResourceLoader;
-use SilverStripe\FeatureFlag\FeatureFlag;
 use SilverStripe\ORM\FieldType\DBHTMLText;
 use SilverStripe\Security\Member;
 use SilverStripe\Security\Security;
 use SilverStripe\SiteConfig\SiteConfig;
-use SilverStripe\View\ArrayData;
-use SilverStripe\View\SSViewer;
+use SilverStripe\Model\ArrayData;
+use SilverStripe\TemplateEngine\SSTemplateEngine;
+use SilverStripe\View\ViewLayerData;
 use Throwable;
 
 /**
@@ -84,7 +83,7 @@ class TopBarUI
      */
     public function getEnvironmentLabel(): string
     {
-        return Extension\LeftAndMain::getEnvironmentLabel();
+        return BetamaskLeftAndMainExtension::getEnvironmentLabel();
     }
 
     /**
@@ -154,11 +153,13 @@ class TopBarUI
                     'icon' => 'font-icon-white-question',
                     'label' => 'Help',
                     'items' => $this->getHelpLinks(),
-                    'heading' => (string)SSViewer::execute_template(
+                    'heading' => (string) SSTemplateEngine::execute_template(
                         BASE_PATH . '/vendor/silverstripeltd/betamask-bao/templates/SilverStripe/Frontend/TopBarVersion.ss',
-                        ArrayData::create([
-                            'CMSVersionNumber' => LeftAndMain::singleton()->CMSVersionNumber(),
-                        ]),
+                        ViewLayerData::create(
+                            ArrayData::create([
+                                'CMSVersionNumber' => LeftAndMain::singleton()->CMSVersionNumber(),
+                            ])
+                        ),
                     ),
                 ],
                 [
@@ -224,22 +225,15 @@ class TopBarUI
         // Indicate of iframe usage cms preview or betamask preview
         $isInlinePreviewFrame = $this->request->getVar('InlinePreview');
         $isCMSIFrame = $this->request->getVar('CMSPreview');
-        // Check if feature enabled by current user
-        $enabled = FeatureFlag::withBetamaskFrontend(static function () {
-            return true;
-        }, static function () {
-            return false;
-        });
 
         // Topbar should not be visible if
         // Member is not logged in, or
-        // Fabricator enabled, or
         // Request is inline preview or topbar iframe or
         // CLI and ajax requests or
         // Only if request method is GET or
         // If we have custom header to indicate its iframe X-Betamask-InlinePreview
-        if (!$enabled
-            || !$member instanceof Member
+        if (
+            !$member instanceof Member
             || $isCMSIFrame
             || $isInlinePreviewFrame
             || (array_key_exists('HTTP_SEC_FETCH_DEST', $_SERVER) && $_SERVER['HTTP_SEC_FETCH_DEST'] === 'iframe')
@@ -284,16 +278,18 @@ class TopBarUI
             throw new DomainException('Unable to find the iframe URL.');
         }
 
-        return SSViewer::execute_template(
+        return SSTemplateEngine::execute_template(
             BASE_PATH . '/vendor/silverstripeltd/betamask-bao/templates/SilverStripe/Frontend/TopBar.ss',
-            ArrayData::create([
+            ViewLayerData::create(
+                ArrayData::create([
 //                'Favicon' => ModuleResourceLoader::resourceURL(self::config()->get('favicon')),
-                'FrameURL' => $this->iframeUrl,
-                'AppName' => $this->getAppName(),
-                'AppEnv' => $this->getEnvironmentLabel(),
-                'LogoUrl' => $this->getLogoUrl(),
-                'ItemsAsJson' => $this->getItemsAsJson(),
-            ]),
+                    'FrameURL' => $this->iframeUrl,
+                    'AppName' => $this->getAppName(),
+                    'AppEnv' => $this->getEnvironmentLabel(),
+                    'LogoUrl' => $this->getLogoUrl(),
+                    'ItemsAsJson' => $this->getItemsAsJson(),
+                ])
+            ),
         );
     }
 

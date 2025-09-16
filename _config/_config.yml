@@ -14,15 +14,3 @@ Name: betamaskbao_ext
 SilverStripe\Control\Controller:
   extensions:
     - SilverStripe\Betamask\Frontend\TopBar\Extension\InitController
-
----
-Name: betamaskbao_featureflag
-After: featureflag
----
-# Features enable/disable by each CMS user
-SilverStripe\FeatureFlag\Extension\MemberConfiguration:
-  features:
-    FeatureFlag_BetamaskFrontend:
-      Label: 'Betamask (Frontend Bar)'
-      Help: |
-        Enabling this feature will add an admin tool bar to the front-end of your website.

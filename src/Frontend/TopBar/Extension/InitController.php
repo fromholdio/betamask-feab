@@ -4,11 +4,10 @@ namespace SilverStripe\Betamask\Frontend\TopBar\Extension;
 
 use PageController;
 use SilverStripe\Control\Controller;
-use SilverStripe\FeatureFlag\FeatureFlag;
-use SilverStripe\ORM\DataExtension;
+use SilverStripe\Core\Extension;
 use SilverStripe\View\Requirements;
 
-class InitController extends DataExtension
+class InitController extends Extension
 {
 
     private array $runOnce = [
@@ -18,19 +17,15 @@ class InitController extends DataExtension
 
     public function onBeforeInit(): void
     {
-        // For iframe preview add JS to ensure all links includes InlinePreview
-        // to ensure the frame preview does not render the topbar UI
-        FeatureFlag::withBetamaskFrontend(function (): void {
-            $request = Controller::curr()->getRequest();
-            $isInlinePreviewFrame = $request->getVar('InlinePreview');
+        $request = Controller::curr()->getRequest();
+        $isInlinePreviewFrame = $request->getVar('InlinePreview');
 
-            if (!$isInlinePreviewFrame || $request->getHeader('X-Betamask')) {
-                return;
-            }
+        if (!$isInlinePreviewFrame || $request->getHeader('X-Betamask')) {
+            return;
+        }
 
-            $this->loadInlineJs();
-            $this->loadMetadata();
-        });
+        $this->loadInlineJs();
+        $this->loadMetadata();
     }
 
     protected function loadInlineJs(): void
